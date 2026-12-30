@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import ForbiddenPage from './pages/ForbiddenPage';
 import HomePage from './pages/HomePage';
 import UsersPage from './pages/UsersPage';
+import ChangePasswordPage from './pages/ChangePasswordPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -135,6 +136,7 @@ export default function App() {
               }
             />
 
+            <Route path="/doi-mat-khau" element={<ChangePasswordPage />} />
             <Route path="/khong-co-quyen" element={<ForbiddenPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

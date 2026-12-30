@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  KeyRound,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -16,6 +17,7 @@ import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import CreateUserModal from '../components/users/CreateUserModal';
 import ChangeRoleModal from '../components/users/ChangeRoleModal';
+import ResetPasswordModal from '../components/users/ResetPasswordModal';
 import { getDepartments, getRoles, getUsers } from '../services/userService';
 import { useAuth } from '../utils/authContext';
 import { ROLE_LABELS } from '../utils/constants';
@@ -48,6 +50,7 @@ export default function UsersPage() {
   // Modal
   const [createOpen, setCreateOpen] = useState(false);
   const [roleTarget, setRoleTarget] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -150,6 +153,13 @@ export default function UsersPage() {
     await refreshUsersOnly();
   };
 
+  const handlePasswordReset = (targetUser) => {
+    setResetTarget(null);
+    setSuccessMessage(
+      `Đã đặt lại mật khẩu thành công cho ${targetUser.hoTen} (${targetUser.email}). Từ lần đăng nhập tới, tài khoản này sẽ dùng mật khẩu mới.`
+    );
+  };
+
   const columns = [
     {
       key: 'hoTen',
@@ -209,9 +219,9 @@ export default function UsersPage() {
     {
       key: 'actions',
       title: 'Thao tác',
-      width: '130px',
+      width: '260px',
       render: (row) => (
-        <div className="table-actions">
+        <div className="table-actions users-row-actions">
           <Button
             variant="secondary"
             size="sm"
@@ -222,6 +232,17 @@ export default function UsersPage() {
           >
             <ShieldCheck size={14} />
             <span>Đổi vai trò</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setSuccessMessage('');
+              setResetTarget(row);
+            }}
+          >
+            <KeyRound size={14} />
+            <span>Đặt lại mật khẩu</span>
           </Button>
         </div>
       ),
@@ -409,6 +430,13 @@ export default function UsersPage() {
         roles={roles}
         onClose={() => setRoleTarget(null)}
         onUpdated={handleRoleUpdated}
+      />
+
+      <ResetPasswordModal
+        open={Boolean(resetTarget)}
+        targetUser={resetTarget}
+        onClose={() => setResetTarget(null)}
+        onResetSuccess={handlePasswordReset}
       />
     </div>
   );

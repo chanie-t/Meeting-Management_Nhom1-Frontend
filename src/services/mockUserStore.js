@@ -130,6 +130,15 @@ export function getMockSessionUser() {
   return found ? toAuthUser(found) : null;
 }
 
+/**
+ * Chi dung noi bo trong Mock Mode de xac thuc mat khau cu khi tu doi mat khau.
+ * KHONG tra object nay ra UI.
+ */
+export function getMockSessionUserRecord() {
+  if (currentSessionUserId == null) return null;
+  return mockUsers.find((u) => u.maNguoiDung === currentSessionUserId) || null;
+}
+
 export function setMockSessionUserId(maNguoiDung) {
   currentSessionUserId = maNguoiDung;
 }
@@ -168,6 +177,7 @@ export function getMockQuickLoginAccounts() {
       vaiTro: role ? role.tenVaiTro : ROLES.NGUOI_THAM_DU,
       trangThai: u.trangThai,
       moTa: u.moTa || 'Tài khoản mới tạo',
+      daDoiMatKhau: u.matKhau !== '123456',
     };
   });
 }
@@ -192,5 +202,15 @@ export function updateMockUserRoleRecord(maNguoiDung, maVaiTro) {
   const target = findMockUserById(maNguoiDung);
   if (!target) return null;
   target.maVaiTro = Number(maVaiTro);
+  return toUserListItem(target);
+}
+
+/**
+ * Cap nhat mat khau moi vao kho mock dung chung (dong bo ngay voi /api/dang-nhap).
+ */
+export function updateMockUserPasswordRecord(maNguoiDung, matKhauMoi) {
+  const target = findMockUserById(maNguoiDung);
+  if (!target) return null;
+  target.matKhau = matKhauMoi;
   return toUserListItem(target);
 }
