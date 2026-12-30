@@ -4,6 +4,7 @@ export default function Button({
   size = 'md',
   type = 'button',
   loading = false,
+  loadingText = 'Đang xử lý...',
   disabled = false,
   className = '',
   ...rest
@@ -13,10 +14,18 @@ export default function Button({
     <button
       type={type}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={`btn btn-${variant} ${sizeClass} ${className}`.trim()}
       {...rest}
     >
-      {loading ? 'Đang xử lý...' : children}
+      {loading ? (
+        <>
+          <span className="btn-spinner" aria-hidden="true" />
+          <span>{loadingText}</span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

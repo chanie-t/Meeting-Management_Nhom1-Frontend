@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../utils/authContext';
-import { ROLE_LABELS, ROLES } from '../../utils/constants';
+import { ROLES } from '../../utils/constants';
 import Button from '../common/Button';
+import StatusBadge from '../common/StatusBadge';
 
 function getInitials(name) {
   if (!name) return '?';
@@ -13,10 +15,17 @@ function getInitials(name) {
 export default function Header({ onToggleSidebar }) {
   const { user, isMockMode, switchMockRole, logout } = useAuth();
   const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/dang-nhap');
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate('/dang-nhap', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -36,19 +45,19 @@ export default function Header({ onToggleSidebar }) {
             <CalendarDays size={20} />
           </div>
           <div className="brand-text">
-            <span className="brand-name">Quản lý lịch họp</span>
+            <span className="brand-name">Quản Lý Lịch Họp</span>
             <span className="brand-sub">Nhóm 1 • CodeGym</span>
           </div>
         </Link>
       </div>
 
       <div className="header-right">
-        {isMockMode && (
+        {isMockMode && user && (
           <div className="mock-role-switcher" title="Chế độ dữ liệu giả để thử menu theo vai trò">
             <span>Vai trò thử:</span>
             <select
               className="mock-role-select"
-              value={user?.vaiTro || ROLES.NGUOI_THAM_DU}
+              value={user.vaiTro}
               onChange={(e) => switchMockRole(e.target.value)}
               aria-label="Chọn vai trò giả lập"
             >
@@ -66,12 +75,23 @@ export default function Header({ onToggleSidebar }) {
                 {getInitials(user.hoTen)}
               </div>
               <div className="user-meta">
-                <span className="user-name">{user.hoTen}</span>
-                <span className="user-role">{ROLE_LABELS[user.vaiTro] || user.vaiTro}</span>
+                <span className="user-name" title={user.email}>
+                  {user.hoTen}
+                </span>
+                <span className="user-role-badge">
+                  <StatusBadge code={user.vaiTro} />
+                </span>
               </div>
             </div>
 
-            <Button variant="ghost" size="sm" onClick={handleLogout} title="Đăng xuất">
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={loggingOut}
+              loadingText="Đang thoát..."
+              onClick={handleLogout}
+              title="Đăng xuất"
+            >
               <LogOut size={16} />
               <span>Đăng xuất</span>
             </Button>

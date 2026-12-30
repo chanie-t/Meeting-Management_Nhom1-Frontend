@@ -8,7 +8,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../utils/authContext';
-import { hasMinRole, ROLES } from '../../utils/constants';
+import { ROLES } from '../../utils/constants';
 
 const MENU_GROUPS = [
   {
@@ -22,7 +22,7 @@ const MENU_GROUPS = [
   {
     title: 'Phòng họp',
     items: [
-      { to: '/phong-hop', label: 'Danh sách phòng họp', icon: Building2, minRole: ROLES.NGUOI_THAM_DU },
+      { to: '/phong-hop', label: 'Phòng họp', icon: Building2, minRole: ROLES.NGUOI_THAM_DU },
       { to: '/phong-trong', label: 'Xem phòng trống', icon: Search, minRole: ROLES.NGUOI_DAT_LICH },
     ],
   },
@@ -35,8 +35,7 @@ const MENU_GROUPS = [
 ];
 
 export default function Sidebar({ open, onClose }) {
-  const { user } = useAuth();
-  const currentRole = user?.vaiTro || ROLES.NGUOI_THAM_DU;
+  const { hasMinRole } = useAuth();
 
   return (
     <>
@@ -47,7 +46,7 @@ export default function Sidebar({ open, onClose }) {
       />
       <aside className={`app-sidebar ${open ? 'open' : ''}`} aria-label="Menu chính">
         {MENU_GROUPS.map((group) => {
-          const visibleItems = group.items.filter((item) => hasMinRole(currentRole, item.minRole));
+          const visibleItems = group.items.filter((item) => hasMinRole(item.minRole));
           if (visibleItems.length === 0) return null;
 
           return (

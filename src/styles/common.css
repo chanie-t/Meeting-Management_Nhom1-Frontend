@@ -432,9 +432,31 @@
   color: var(--red-800);
 }
 
+.badge-purple {
+  background: var(--purple-100);
+  color: var(--purple-800);
+}
+
 .badge-neutral {
   background: var(--slate-200);
   color: var(--slate-700);
+}
+
+.btn-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-full);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* --- MODAL --- */

@@ -1,15 +1,27 @@
 /**
  * apiClient.js
- * Dung chung cho moi API trong Danh_sach_API.md:
- * - Chi goi duong dan /api/... (Vite proxy tu chuyen sang cong 8080)
- * - Luon gui cookie phien (credentials: 'include')
- * - Tu dong doc cookie XSRF-TOKEN va gan header X-XSRF-TOKEN cho POST/PUT/DELETE
- * - Chuan hoa loi tra ve dang { status, ma, thongBao }
+ * Module goi API dung chung cho toan bo du an (STT 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+ * - Chi goi duong dan tuong doi /api/... (Vite proxy tu chuyen sang cong 8080)
+ * - Luon gui cookie phien (credentials: 'include'), KHONG dung localStorage/sessionStorage
+ * - Tu dong doc cookie XSRF-TOKEN va gan header X-XSRF-TOKEN cho POST / PUT / PATCH / DELETE
+ * - Chuan hoa loi tra ve dang { status, ma, thongBao } de UI hien thi nguyen van thongBao
+ * - Ho tro callback onUnauthorized khi phien het han (401) o cac API nghiep vu
  */
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 
-function getCookie(name) {
+let unauthorizedHandler = null;
+
+/**
+ * Dang ky ham xu ly khi API tra 401 (het phien giua chung).
+ * AuthProvider dang ky ham nay de xoa trang thai user -> ProtectedRoute tu chuyen /dang-nhap.
+ */
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
+
+export function getCookie(name) {
+  if (typeof document === 'undefined') return null;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = document.cookie.match(new RegExp(`(?:^|; )${escaped}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : null;
@@ -17,20 +29,40 @@ function getCookie(name) {
 
 export class ApiError extends Error {
   constructor({ status, ma, thongBao }) {
-    super(thongBao || 'Hệ thống gặp lỗi, vui lòng thử lại');
+    const safeMessage = thongBao || 'Hệ thống gặp lỗi, vui lòng thử lại sau.';
+    super(safeMessage);
     this.name = 'ApiError';
     this.status = status;
     this.ma = ma || 'HT01';
-    this.thongBao = thongBao || 'Hệ thống gặp lỗi, vui lòng thử lại';
+    this.thongBao = safeMessage;
+  }
+}
+
+function getFallbackErrorMeta(status) {
+  switch (status) {
+    case 400:
+      return { ma: 'DL01', thongBao: 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.' };
+    case 401:
+      return { ma: 'Q01', thongBao: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' };
+    case 403:
+      return { ma: 'Q02', thongBao: 'Bạn không có quyền thực hiện thao tác này.' };
+    case 404:
+      return { ma: 'DL02', thongBao: 'Không tìm thấy dữ liệu yêu cầu.' };
+    case 409:
+      return { ma: 'DL01', thongBao: 'Thao tác không thể thực hiện do xung đột dữ liệu.' };
+    default:
+      return { ma: 'HT01', thongBao: 'Hệ thống gặp lỗi, vui lòng thử lại sau.' };
   }
 }
 
 export async function apiRequest(path, options = {}) {
-  const method = (options.method || 'GET').toUpperCase();
+  const { skipAuthRedirect = false, body, headers: customHeaders, method: rawMethod, ...rest } = options;
+  const method = (rawMethod || 'GET').toUpperCase();
+
   const headers = {
     Accept: 'application/json',
-    ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    ...(options.headers || {}),
+    ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...(customHeaders || {}),
   };
 
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
@@ -40,13 +72,22 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const response = await fetch(path, {
-    ...options,
-    method,
-    headers,
-    credentials: 'include',
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(path, {
+      ...rest,
+      method,
+      headers,
+      credentials: 'include',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError({
+      status: 0,
+      ma: 'HT01',
+      thongBao: 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại kết nối và thử lại.',
+    });
+  }
 
   if (response.status === 204) {
     return null;
@@ -61,21 +102,23 @@ export async function apiRequest(path, options = {}) {
       data = null;
     }
   } else {
-    data = await response.text();
+    try {
+      data = await response.text();
+    } catch {
+      data = null;
+    }
   }
 
   if (!response.ok) {
-    const ma = data && typeof data === 'object' ? data.ma : undefined;
-    const thongBao =
-      data && typeof data === 'object' && data.thongBao
-        ? data.thongBao
-        : response.status === 401
-          ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-          : response.status === 403
-            ? 'Bạn không có quyền thực hiện thao tác này.'
-            : response.status === 404
-              ? 'Không tìm thấy dữ liệu yêu cầu.'
-              : 'Hệ thống gặp lỗi, vui lòng thử lại sau.';
+    const fallback = getFallbackErrorMeta(response.status);
+    const hasApiBody = data && typeof data === 'object';
+    const ma = hasApiBody && data.ma ? data.ma : fallback.ma;
+    // Quy uoc #7: uu tien hien thi NGUYEN VAN thongBao do Backend tra ve
+    const thongBao = hasApiBody && data.thongBao ? data.thongBao : fallback.thongBao;
+
+    if (response.status === 401 && !skipAuthRedirect && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
 
     throw new ApiError({ status: response.status, ma, thongBao });
   }
@@ -87,5 +130,6 @@ export const api = {
   get: (path, options) => apiRequest(path, { ...options, method: 'GET' }),
   post: (path, body, options) => apiRequest(path, { ...options, method: 'POST', body }),
   put: (path, body, options) => apiRequest(path, { ...options, method: 'PUT', body }),
+  patch: (path, body, options) => apiRequest(path, { ...options, method: 'PATCH', body }),
   delete: (path, options) => apiRequest(path, { ...options, method: 'DELETE' }),
 };

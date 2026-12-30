@@ -1,43 +1,26 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api, USE_MOCK } from '../services/apiClient';
-import { ROLES } from './constants';
-
-const MOCK_USERS = {
-  ADMIN: {
-    maNguoiDung: 1,
-    hoTen: 'Nguyễn Thùy Trang',
-    email: 'admin@nhom1.vn',
-    vaiTro: ROLES.ADMIN,
-  },
-  NGUOI_DAT_LICH: {
-    maNguoiDung: 4,
-    hoTen: 'Phan Văn Phát',
-    email: 'phat.pv@nhom1.vn',
-    vaiTro: ROLES.NGUOI_DAT_LICH,
-  },
-  NGUOI_THAM_DU: {
-    maNguoiDung: 5,
-    hoTen: 'Nguyễn Anh Quân',
-    email: 'quan.na@nhom1.vn',
-    vaiTro: ROLES.NGUOI_THAM_DU,
-  },
-};
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { setUnauthorizedHandler, USE_MOCK } from '../services/apiClient';
+import {
+  getCurrentUser,
+  loginAccount,
+  logoutAccount,
+  setMockUserByRole,
+} from '../services/authService';
+import { hasMinRole as checkMinRole } from './constants';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(USE_MOCK ? MOCK_USERS.ADMIN : null);
-  const [loading, setLoading] = useState(!USE_MOCK);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  // Phan biet nguoi dung chu dong bam Dang xuat voi truong hop chua dang nhap / het phien
+  const explicitLogoutRef = useRef(false);
 
-  // Khi tat mock (ghep API that), tu dong goi GET /api/toi de kiem tra phien dang nhap
+  // Khi mo web, tu dong goi GET /api/toi de kiem tra phien dang nhap hien tai
   const fetchCurrentUser = useCallback(async () => {
-    if (USE_MOCK) {
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     try {
-      const me = await api.get('/api/toi');
+      const me = await getCurrentUser();
       setUser(me);
     } catch {
       setUser(null);
@@ -50,39 +33,80 @@ export function AuthProvider({ children }) {
     fetchCurrentUser();
   }, [fetchCurrentUser]);
 
-  const logout = useCallback(async () => {
-    if (USE_MOCK) {
+  // Neu bat ky API nghiep vu nao tra 401 giua chung -> xoa user de ProtectedRoute chuyen ve /dang-nhap
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
       setUser(null);
-      return;
-    }
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  const login = useCallback(async ({ email, matKhau }) => {
+    const loggedInUser = await loginAccount({ email, matKhau });
+    explicitLogoutRef.current = false;
+    setUser(loggedInUser);
+    return loggedInUser;
+  }, []);
+
+  const logout = useCallback(async () => {
+    explicitLogoutRef.current = true;
     try {
-      await api.post('/api/dang-xuat');
+      await logoutAccount();
     } finally {
       setUser(null);
     }
   }, []);
 
+  const isExplicitLogout = useCallback(() => explicitLogoutRef.current, []);
+  const resetExplicitLogout = useCallback(() => {
+    explicitLogoutRef.current = false;
+  }, []);
+
+  // Kiem tra nguoi dung hien tai co dat vai tro toi thieu hay khong (ADMIN > NGUOI_DAT_LICH > NGUOI_THAM_DU)
+  const hasMinRole = useCallback(
+    (requiredRole) => {
+      if (!requiredRole) return Boolean(user);
+      return checkMinRole(user?.vaiTro, requiredRole);
+    },
+    [user]
+  );
+
   // Chi dung trong che do du lieu gia de TV4/TV5 thu nhanh menu theo 3 vai tro
   const switchMockRole = useCallback((role) => {
     if (!USE_MOCK) return;
-    setUser(MOCK_USERS[role] || MOCK_USERS.NGUOI_DAT_LICH);
+    const nextUser = setMockUserByRole(role);
+    setUser(nextUser);
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        setUser,
-        loading,
-        isMockMode: USE_MOCK,
-        refreshUser: fetchCurrentUser,
-        logout,
-        switchMockRole,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      user,
+      setUser,
+      loading,
+      isAuthenticated: Boolean(user),
+      isMockMode: USE_MOCK,
+      login,
+      logout,
+      refreshUser: fetchCurrentUser,
+      hasMinRole,
+      switchMockRole,
+      isExplicitLogout,
+      resetExplicitLogout,
+    }),
+    [
+      user,
+      loading,
+      login,
+      logout,
+      fetchCurrentUser,
+      hasMinRole,
+      switchMockRole,
+      isExplicitLogout,
+      resetExplicitLogout,
+    ]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
