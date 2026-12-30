@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, LogOut, Menu } from 'lucide-react';
+import { CalendarDays, KeyRound, LogOut, Menu } from 'lucide-react';
 import { useAuth } from '../../utils/authContext';
 import { ROLES } from '../../utils/constants';
 import Button from '../common/Button';
@@ -84,6 +84,15 @@ export default function Header({ onToggleSidebar }) {
               </div>
             </div>
 
+            <Link
+              to="/doi-mat-khau"
+              className="btn btn-secondary btn-sm header-pwd-btn"
+              title="Đổi mật khẩu"
+            >
+              <KeyRound size={15} />
+              <span className="header-action-label">Đổi mật khẩu</span>
+            </Link>
+
             <Button
               variant="ghost"
               size="sm"
@@ -93,7 +102,7 @@ export default function Header({ onToggleSidebar }) {
               title="Đăng xuất"
             >
               <LogOut size={16} />
-              <span>Đăng xuất</span>
+              <span className="header-action-label">Đăng xuất</span>
             </Button>
           </>
         ) : (

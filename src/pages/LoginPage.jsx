@@ -210,11 +210,14 @@ export default function LoginPage() {
             >
               Đăng nhập
             </Button>
+
+            <p className="login-forgot-hint">
+              <strong>Quên mật khẩu?</strong> Liên hệ quản trị viên
+            </p>
           </form>
 
           <p className="login-card-note">
-            Tài khoản do Quản trị viên cấp. Liên hệ bộ phận quản trị nếu bạn quên mật khẩu hoặc
-            chưa có tài khoản.
+            Tài khoản nội bộ do Quản trị viên cấp. Hệ thống không hỗ trợ tự đăng ký tài khoản.
           </p>
         </div>
 
@@ -246,7 +249,10 @@ export default function LoginPage() {
                       <span className="mock-account-name">
                         {acc.hoTen} ({acc.moTa})
                       </span>
-                      <span className="mock-account-email">{acc.email}</span>
+                      <span className="mock-account-email">
+                        {acc.email}
+                        {acc.daDoiMatKhau ? ' • đã đổi MK' : ''}
+                      </span>
                     </span>
                     {isLocked ? (
                       <StatusBadge code={0} customLabel="Bị khóa" />

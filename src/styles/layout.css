@@ -296,7 +296,8 @@
 }
 
 @media (max-width: 600px) {
-  .mock-role-switcher span {
+  .mock-role-switcher span,
+  .header-action-label {
     display: none;
   }
 
