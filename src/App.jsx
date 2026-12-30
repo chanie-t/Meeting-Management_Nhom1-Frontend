@@ -6,6 +6,7 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import ForbiddenPage from './pages/ForbiddenPage';
 import HomePage from './pages/HomePage';
+import UsersPage from './pages/UsersPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -117,12 +118,7 @@ export default function App() {
               path="/nguoi-dung"
               element={
                 <ProtectedRoute minRole={ROLES.ADMIN}>
-                  <PlaceholderPage
-                    title="Quản lý người dùng"
-                    stt="STT 6 (UC29, UC30, UC31)"
-                    owner="TV5"
-                    apiList="GET/POST /api/nguoi-dung, PUT /api/nguoi-dung/{ma}/vai-tro"
-                  />
+                  <UsersPage />
                 </ProtectedRoute>
               }
             />

@@ -5,76 +5,26 @@
  *   - POST /api/dang-nhap   ({ email, matKhau } -> { maNguoiDung, hoTen, email, vaiTro })
  *   - POST /api/dang-xuat
  *
- * Ho tro che do du lieu gia (VITE_USE_MOCK !== 'false'):
- *   - Luu phien mock trong bo nho JS (KHONG dung localStorage / sessionStorage)
- *   - Mo phong day du cac ma loi DN01 (401), DN02 (403), DN03 (400), Q01 (401)
+ * Khi USE_MOCK = true: dung chung kho du lieu mockUserStore.js voi STT 6
+ * de tai khoan Admin tao moi o /nguoi-dung co the dang nhap duoc ngay.
  */
 
 import { api, ApiError, USE_MOCK } from './apiClient';
-import { ROLES } from '../utils/constants';
-
-export const MOCK_ACCOUNTS = [
-  {
-    maNguoiDung: 1,
-    hoTen: 'Nguyễn Thùy Trang',
-    email: 'admin@nhom1.vn',
-    matKhau: '123456',
-    vaiTro: ROLES.ADMIN,
-    trangThai: 1,
-    moTa: 'Quản trị viên hệ thống',
-  },
-  {
-    maNguoiDung: 4,
-    hoTen: 'Phan Văn Phát',
-    email: 'phat.pv@nhom1.vn',
-    matKhau: '123456',
-    vaiTro: ROLES.NGUOI_DAT_LICH,
-    trangThai: 1,
-    moTa: 'Người đặt lịch 1',
-  },
-  {
-    maNguoiDung: 6,
-    hoTen: 'Bùi Hồng Tươi',
-    email: 'tuoi.bh@nhom1.vn',
-    matKhau: '123456',
-    vaiTro: ROLES.NGUOI_DAT_LICH,
-    trangThai: 1,
-    moTa: 'Người đặt lịch 2',
-  },
-  {
-    maNguoiDung: 5,
-    hoTen: 'Nguyễn Anh Quân',
-    email: 'quan.na@nhom1.vn',
-    matKhau: '123456',
-    vaiTro: ROLES.NGUOI_THAM_DU,
-    trangThai: 1,
-    moTa: 'Người tham dự',
-  },
-  {
-    maNguoiDung: 9,
-    hoTen: 'Nguyễn Duy Tiến',
-    email: 'tien.nd@nhom1.vn',
-    matKhau: '123456',
-    vaiTro: ROLES.NGUOI_THAM_DU,
-    trangThai: 0,
-    moTa: 'Tài khoản bị khóa (DN02)',
-  },
-];
-
-// Luu phien dang nhap gia trong bo nho (khong luu localStorage/sessionStorage)
-let mockSessionUser = null;
+import {
+  findActiveMockUserByRole,
+  findMockUserByEmail,
+  getMockQuickLoginAccounts,
+  getMockSessionUser,
+  setMockSessionUserId,
+  toAuthUser,
+} from './mockUserStore';
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function toPublicUser(account) {
-  return {
-    maNguoiDung: account.maNguoiDung,
-    hoTen: account.hoTen,
-    email: account.email,
-    vaiTro: account.vaiTro,
-  };
+export function getMockQuickAccounts() {
+  return getMockQuickLoginAccounts();
 }
 
 export async function getCurrentUser() {
@@ -83,14 +33,15 @@ export async function getCurrentUser() {
   }
 
   await delay(150);
-  if (!mockSessionUser) {
+  const current = getMockSessionUser();
+  if (!current) {
     throw new ApiError({
       status: 401,
       ma: 'Q01',
       thongBao: 'Vui lòng đăng nhập để tiếp tục.',
     });
   }
-  return { ...mockSessionUser };
+  return current;
 }
 
 export async function loginAccount({ email, matKhau }) {
@@ -114,7 +65,7 @@ export async function loginAccount({ email, matKhau }) {
     });
   }
 
-  const matched = MOCK_ACCOUNTS.find((acc) => acc.email.toLowerCase() === normalizedEmail);
+  const matched = findMockUserByEmail(normalizedEmail);
   if (!matched || matched.matKhau !== rawPassword) {
     throw new ApiError({
       status: 401,
@@ -131,8 +82,8 @@ export async function loginAccount({ email, matKhau }) {
     });
   }
 
-  mockSessionUser = toPublicUser(matched);
-  return { ...mockSessionUser };
+  setMockSessionUserId(matched.maNguoiDung);
+  return toAuthUser(matched);
 }
 
 export async function logoutAccount() {
@@ -141,7 +92,7 @@ export async function logoutAccount() {
   }
 
   await delay(100);
-  mockSessionUser = null;
+  setMockSessionUserId(null);
   return null;
 }
 
@@ -150,9 +101,11 @@ export async function logoutAccount() {
  */
 export function setMockUserByRole(role) {
   if (!USE_MOCK) return null;
-  const matched =
-    MOCK_ACCOUNTS.find((acc) => acc.vaiTro === role && acc.trangThai === 1) ||
-    MOCK_ACCOUNTS.find((acc) => acc.trangThai === 1);
-  mockSessionUser = matched ? toPublicUser(matched) : null;
-  return mockSessionUser ? { ...mockSessionUser } : null;
+  const matched = findActiveMockUserByRole(role);
+  if (!matched) {
+    setMockSessionUserId(null);
+    return null;
+  }
+  setMockSessionUserId(matched.maNguoiDung);
+  return toAuthUser(matched);
 }

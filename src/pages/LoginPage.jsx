@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Eye, EyeOff, FlaskConical, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../utils/authContext';
-import { MOCK_ACCOUNTS } from '../services/authService';
+import { getMockQuickAccounts } from '../services/authService';
 import { getSafeRedirectPath } from '../components/common/ProtectedRoute';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
@@ -94,6 +94,8 @@ export default function LoginPage() {
     setFieldErrors({ email: '', matKhau: '' });
     setApiError(null);
   };
+
+  const mockAccounts = isMockMode ? getMockQuickAccounts() : [];
 
   return (
     <div className="login-page">
@@ -229,7 +231,7 @@ export default function LoginPage() {
             </div>
 
             <div className="mock-accounts-list">
-              {MOCK_ACCOUNTS.map((acc) => {
+              {mockAccounts.map((acc) => {
                 const isLocked = acc.trangThai === 0;
                 return (
                   <button
