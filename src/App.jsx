@@ -14,7 +14,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage';
 import RoomsPage from './pages/RoomsPage';
 import AvailableRoomsPage from './pages/AvailableRoomsPage';
 import BookRoomPage from './pages/BookRoomPage';
-import PlaceholderPage from './pages/PlaceholderPage';
+import AttendancePage from './pages/AttendancePage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /**
@@ -90,17 +90,7 @@ export default function App() {
               }
             />
 
-            <Route
-              path="/diem-danh"
-              element={
-                <PlaceholderPage
-                  title="Điểm danh QR (Check-in / Check-out)"
-                  stt="STT 14 (UC10, UC11, UC12)"
-                  owner="TV5"
-                  apiList="POST /api/diem-danh/check-in, POST /api/diem-danh/check-out"
-                />
-              }
-            />
+            <Route path="/diem-danh" element={<AttendancePage />} />
 
             <Route path="/doi-mat-khau" element={<ChangePasswordPage />} />
             <Route path="/khong-co-quyen" element={<ForbiddenPage />} />

@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CalendarX2,
   Edit3,
-  QrCode,
   RefreshCw,
   Trash2,
   User,
@@ -20,6 +19,7 @@ import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import InviteParticipantsModal from '../components/meetings/InviteParticipantsModal';
 import CancelMeetingModal from '../components/meetings/CancelMeetingModal';
+import AttendanceSection from '../components/meetings/AttendanceSection';
 import CancelBookingModal from '../components/rooms/CancelBookingModal';
 import NotFoundPage from './NotFoundPage';
 import { getMeetingDetail } from '../services/meetingService';
@@ -279,26 +279,7 @@ export default function MeetingDetailPage() {
           </div>
 
           {/* SLOT STT 14 (TV5 - Diem danh QR): chi hien khi laNguoiTao = true va co maQrCheckin */}
-          {meeting.laNguoiTao && meeting.maQrCheckin && (
-            <div className="card">
-              <div className="card-header">
-                <h2 className="card-title">Điểm danh QR (dành cho người chủ trì)</h2>
-              </div>
-              <div className="card-body">
-                <div className="meeting-qr-box">
-                  <div className="meeting-meta-label">
-                    <QrCode size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                    Mã điểm danh cuộc họp
-                  </div>
-                  <div className="meeting-qr-code">{meeting.maQrCheckin}</div>
-                  <span className="form-hint">
-                    Khu vực hiển thị mã QR, link check-in và bảng trạng thái điểm danh sẽ được hoàn
-                    thiện ở STT 14.
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
+          <AttendanceSection meeting={meeting} />
         </div>
 
         {/* Cot phai: Phong hop & Thao tac */}

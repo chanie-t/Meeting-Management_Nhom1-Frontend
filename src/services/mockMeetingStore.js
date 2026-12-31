@@ -121,19 +121,81 @@ const mockMeetings = [
   },
   {
     maCuocHop: 106,
-    tieuDe: 'Họp rà soát nhanh trước giờ triển khai (đã đến giờ)',
-    noiDung: 'Cuộc họp mẫu ở trạng thái DA_LEN_LICH nhưng đã đến giờ bắt đầu để kiểm thử mã lỗi CH03.',
-    thoiGianBatDau: formatDateTimeForApi(new Date(Date.now() - 10 * 60 * 1000)),
-    thoiGianKetThuc: formatDateTimeForApi(new Date(Date.now() + 50 * 60 * 1000)),
+    tieuDe: 'Họp rà soát nhanh trước giờ triển khai (đang trong 15p Check-in)',
+    noiDung:
+      'Cuộc họp mẫu đã bắt đầu 5 phút trước (trong khung 15 phút check-in RB36) để test Check-in, DD02, DD04 và CH03.',
+    thoiGianBatDau: formatDateTimeForApi(new Date(Date.now() - 5 * 60 * 1000)),
+    thoiGianKetThuc: formatDateTimeForApi(new Date(Date.now() + 55 * 60 * 1000)),
     trangThai: 'DA_LEN_LICH',
     lyDoHuy: null,
     maNguoiTao: 1, // Nguyen Thuy Trang (ADMIN)
     maQrCheckin: 'QR-NHOM1-106-T5R2',
     datPhong: null,
     dsNguoiThamDu: [
-      { maNguoiDung: 1, vaiTroHop: 'NGUOI_CHU_TRI', trangThaiPhanHoi: 'DONG_Y' },
-      { maNguoiDung: 4, vaiTroHop: 'THANH_VIEN', trangThaiPhanHoi: 'DONG_Y' },
-      { maNguoiDung: 5, vaiTroHop: 'THANH_VIEN', trangThaiPhanHoi: 'CHO_PHAN_HOI' },
+      {
+        maNguoiDung: 1,
+        vaiTroHop: 'NGUOI_CHU_TRI',
+        trangThaiPhanHoi: 'DONG_Y',
+        thoiGianCheckin: null,
+        thoiGianCheckout: null,
+      },
+      {
+        maNguoiDung: 4,
+        vaiTroHop: 'THANH_VIEN',
+        trangThaiPhanHoi: 'DONG_Y',
+        thoiGianCheckin: null,
+        thoiGianCheckout: null,
+      },
+      {
+        maNguoiDung: 5,
+        vaiTroHop: 'THANH_VIEN',
+        trangThaiPhanHoi: 'CHO_PHAN_HOI',
+        thoiGianCheckin: null,
+        thoiGianCheckout: null,
+      },
+      {
+        maNguoiDung: 6,
+        vaiTroHop: 'THANH_VIEN',
+        trangThaiPhanHoi: 'TU_CHOI',
+        thoiGianCheckin: null,
+        thoiGianCheckout: null,
+      },
+    ],
+  },
+  {
+    maCuocHop: 107,
+    tieuDe: 'Họp tổng kết ca làm việc (đang trong 15p Check-out)',
+    noiDung:
+      'Cuộc họp mẫu vừa kết thúc 5 phút trước (trong khung 15 phút check-out RB37) để test Check-out, DD04, DD05 và DD01.',
+    thoiGianBatDau: formatDateTimeForApi(new Date(Date.now() - 65 * 60 * 1000)),
+    thoiGianKetThuc: formatDateTimeForApi(new Date(Date.now() - 5 * 60 * 1000)),
+    trangThai: 'DANG_DIEN_RA',
+    lyDoHuy: null,
+    maNguoiTao: 1, // Nguyen Thuy Trang (ADMIN)
+    maQrCheckin: 'QR-NHOM1-107-C9K4',
+    datPhong: null,
+    dsNguoiThamDu: [
+      {
+        maNguoiDung: 1,
+        vaiTroHop: 'NGUOI_CHU_TRI',
+        trangThaiPhanHoi: 'DONG_Y',
+        thoiGianCheckin: formatDateTimeForApi(new Date(Date.now() - 60 * 60 * 1000)),
+        thoiGianCheckout: null,
+      },
+      {
+        maNguoiDung: 5,
+        vaiTroHop: 'THANH_VIEN',
+        trangThaiPhanHoi: 'DONG_Y',
+        thoiGianCheckin: formatDateTimeForApi(new Date(Date.now() - 62 * 60 * 1000)),
+        thoiGianCheckout: null,
+      },
+      {
+        maNguoiDung: 4,
+        vaiTroHop: 'THANH_VIEN',
+        trangThaiPhanHoi: 'DONG_Y',
+        thoiGianCheckin: null,
+        thoiGianCheckout: null,
+      },
     ],
   },
 ];
@@ -141,7 +203,7 @@ const mockMeetings = [
 // Ghi nhan thong bao MOI_HOP (chuan bi cho phan Thong bao sau nay)
 const mockNotifications = [];
 
-let nextMeetingId = 107;
+let nextMeetingId = 108;
 
 function resolveUserName(maNguoiDung) {
   const user = findMockUserById(maNguoiDung);
@@ -498,4 +560,72 @@ export function cancelMockMeetingRecord(meeting, lyDoHuy) {
     daHuyPhong: Boolean(cancelledRoom),
     tenPhongDaHuy: cancelledRoom ? cancelledRoom.tenPhong : null,
   };
+}
+
+/**
+ * Tim cuoc hop theo maQrCheckin (STT 14 - UC10, UC11).
+ */
+export function findMockMeetingByQrCode(maQrCheckin) {
+  const normalized = String(maQrCheckin || '').trim().toUpperCase();
+  if (!normalized) return null;
+  return (
+    mockMeetings.find((m) => String(m.maQrCheckin || '').toUpperCase() === normalized) || null
+  );
+}
+
+/**
+ * Tinh trangThaiDiemDanh theo dung logic View v_diem_danh (CSDL Sprint 1):
+ *   - Cuoc hop DA_HUY -> CUOC_HOP_HUY
+ *   - Phan hoi TU_CHOI -> TU_CHOI
+ *   - Da co thoiGianCheckin -> CO_MAT
+ *   - Chua check-in va da qua thoiGianBatDau + 15 phut -> VANG
+ *   - Con lai -> CHUA_DEN
+ */
+export function computeMockAttendanceStatus(meeting, participant, nowMs = Date.now()) {
+  if (meeting.trangThai === 'DA_HUY') return 'CUOC_HOP_HUY';
+  if (participant.trangThaiPhanHoi === 'TU_CHOI') return 'TU_CHOI';
+  if (participant.thoiGianCheckin) return 'CO_MAT';
+  const start = parseApiDateTime(meeting.thoiGianBatDau);
+  if (start && nowMs > start.getTime() + 15 * 60 * 1000) return 'VANG';
+  return 'CHUA_DEN';
+}
+
+/**
+ * Tra bang diem danh cho GET /api/cuoc-hop/{ma}/diem-danh (STT 14 - UC12).
+ */
+export function getMockAttendanceList(meeting) {
+  const nowMs = Date.now();
+  return (meeting.dsNguoiThamDu || []).map((p) => ({
+    maNguoiDung: p.maNguoiDung,
+    hoTen: resolveUserName(p.maNguoiDung),
+    vaiTroHop: p.vaiTroHop,
+    thoiGianCheckin: p.thoiGianCheckin || null,
+    thoiGianCheckout: p.thoiGianCheckout || null,
+    trangThaiDiemDanh: computeMockAttendanceStatus(meeting, p, nowMs),
+  }));
+}
+
+/**
+ * Danh sach ma QR mau phuc vu hop "Ma QR test nhanh (Mock)" tren trang /diem-danh.
+ */
+export function getMockQuickQrList() {
+  const quickMeta = {
+    106: { tag: 'Khung 15p Check-in', hint: 'Check-in OK (Trang/Phát/Quân) • Tươi bị DD02' },
+    107: { tag: 'Khung 15p Check-out', hint: 'Check-out OK (Trang/Quân) • Phát bị DD05 • Tươi bị DD01' },
+    101: { tag: 'Ngoài khung 15p', hint: 'Diễn ra ngày mai → test 409 DD03' },
+    102: { tag: 'Test không trong họp', hint: 'Quân không trong DS → test 403 DD01' },
+    105: { tag: 'Cuộc họp đã hủy', hint: 'Trạng thái DA_HUY → không cho check-in' },
+  };
+
+  return mockMeetings
+    .filter((m) => quickMeta[m.maCuocHop])
+    .map((m) => ({
+      maCuocHop: m.maCuocHop,
+      tieuDe: m.tieuDe,
+      maQrCheckin: m.maQrCheckin,
+      thoiGianBatDau: m.thoiGianBatDau,
+      thoiGianKetThuc: m.thoiGianKetThuc,
+      tag: quickMeta[m.maCuocHop].tag,
+      hint: quickMeta[m.maCuocHop].hint,
+    }));
 }
