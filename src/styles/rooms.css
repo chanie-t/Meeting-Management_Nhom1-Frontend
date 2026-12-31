@@ -468,3 +468,213 @@
   color: var(--color-primary);
   white-space: nowrap;
 }
+
+/* =====================================================================
+ * DAT PHONG HOP (/cuoc-hop/:ma/dat-phong) - STT 10 (UC15, UC18, UC19)
+ * ===================================================================== */
+
+.book-block-actions {
+  margin-top: var(--space-4);
+}
+
+.book-step-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.book-time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .book-time-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.book-search-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.book-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.book-checkbox-label input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.book-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.book-mode-note {
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--amber-50);
+  border: 1px solid var(--amber-200);
+  color: var(--amber-800);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.book-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.book-room-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.book-room-card:hover:not(.is-restricted) {
+  border-color: var(--color-primary-border);
+}
+
+.book-room-card.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.book-room-card.is-restricted {
+  background: var(--slate-50);
+  border-color: var(--red-200);
+}
+
+@media (max-width: 680px) {
+  .book-room-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.book-room-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.book-room-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.book-room-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.book-room-desc {
+  color: var(--color-text-muted);
+}
+
+.book-room-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.book-summary-list,
+.book-confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.book-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.book-summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.book-summary-value {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  line-height: 1.4;
+}
+
+.book-chosen-room {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.book-inline-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--amber-50);
+  border: 1px solid var(--amber-200);
+  color: var(--amber-800);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.book-inline-warn svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.book-submit-actions {
+  margin-top: var(--space-4);
+}

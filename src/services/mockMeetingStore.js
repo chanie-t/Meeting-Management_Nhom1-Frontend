@@ -341,3 +341,24 @@ export function getAllMockMeetingRoomBookings() {
       lyDoHuy: m.datPhong.lyDoHuy || null,
     }));
 }
+
+let nextBookingId = 504;
+
+/**
+ * Gan luot dat phong moi (trangThai DA_DAT) cho cuoc hop trong Mock Mode (STT 10 - UC15).
+ */
+export function assignMockMeetingRoomBooking(
+  meeting,
+  { maPhong, tenPhong, thoiGianNhanPhong, thoiGianTraPhong }
+) {
+  const maDatPhong = nextBookingId++;
+  meeting.datPhong = {
+    maDatPhong,
+    maPhong: Number(maPhong),
+    tenPhong,
+    thoiGianNhanPhong,
+    thoiGianTraPhong,
+    trangThai: 'DA_DAT',
+  };
+  return { maDatPhong };
+}

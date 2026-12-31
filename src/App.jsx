@@ -12,6 +12,7 @@ import UsersPage from './pages/UsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import RoomsPage from './pages/RoomsPage';
 import AvailableRoomsPage from './pages/AvailableRoomsPage';
+import BookRoomPage from './pages/BookRoomPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -68,12 +69,7 @@ export default function App() {
               path="/cuoc-hop/:ma/dat-phong"
               element={
                 <ProtectedRoute minRole={ROLES.NGUOI_DAT_LICH}>
-                  <PlaceholderPage
-                    title="Đặt phòng cho cuộc họp"
-                    stt="STT 10 (UC15, UC18, UC19)"
-                    owner="TV4"
-                    apiList="GET /api/phong-hop/trong, POST /api/cuoc-hop/{ma}/dat-phong"
-                  />
+                  <BookRoomPage />
                 </ProtectedRoute>
               }
             />

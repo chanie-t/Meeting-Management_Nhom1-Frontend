@@ -16,11 +16,17 @@ import { hasMinRole, ROLES } from '../utils/constants';
 import { parseApiDateTime } from '../utils/dateTime';
 import { getMockSessionUser } from './mockUserStore';
 import {
+  assignMockMeetingRoomBooking,
+  findMockMeetingById,
+} from './mockMeetingStore';
+import {
   addMockRoom,
   deactivateMockRoom,
   findMockRoomById,
   findMockRoomByName,
+  getAllActiveMockBookings,
   getMockRoomList,
+  getMockRoomRestriction,
   queryMockAvailableRooms,
   ROOM_STATUSES,
   updateMockRoom,
@@ -291,5 +297,178 @@ export async function getAvailableRooms({ gioNhan, gioTra, soNguoi = '', viTri =
     gioTra: endStr,
     soNguoi: parsedCapacity,
     viTri: locationStr,
+  });
+}
+
+/**
+ * POST /api/cuoc-hop/{ma}/dat-phong (STT 10 - UC15, UC18, UC19)
+ * Body: { maPhong, thoiGianNhanPhong, thoiGianTraPhong }
+ * Tra ve: { maDatPhong }
+ *
+ * Thu tu kiem tra khop sp_dat_phong_hop (US39) va Danh_sach_API.md:
+ *   Q01 (401) -> DL02 (404) -> CH01 (403) -> DP03 (403) -> CH02 (409) -> CH09 (409)
+ *   -> DP06 (400) -> DP07 (403, RB31) -> DP08 (409, RB22) -> DP09 (409, RB30)
+ *   -> DP10 (409, RB28) -> DP11 (400, RB09) -> DP12 (400, RB29).
+ */
+export async function bookRoomForMeeting(maCuocHop, payload) {
+  const body = {
+    maPhong:
+      payload?.maPhong !== '' && payload?.maPhong !== null && payload?.maPhong !== undefined
+        ? Number(payload.maPhong)
+        : null,
+    thoiGianNhanPhong: (payload?.thoiGianNhanPhong || '').trim(),
+    thoiGianTraPhong: (payload?.thoiGianTraPhong || '').trim(),
+  };
+
+  if (!USE_MOCK) {
+    return api.post(`/api/cuoc-hop/${maCuocHop}/dat-phong`, body);
+  }
+
+  await delay(280);
+  const sessionUser = assertMockLoggedIn();
+
+  const meeting = findMockMeetingById(maCuocHop);
+  if (!meeting) {
+    throw new ApiError({
+      status: 404,
+      ma: 'DL02',
+      thongBao: 'Không tìm thấy cuộc họp cần đặt phòng.',
+    });
+  }
+
+  if (meeting.maNguoiTao !== sessionUser.maNguoiDung) {
+    throw new ApiError({
+      status: 403,
+      ma: 'CH01',
+      thongBao: 'Chỉ người tạo cuộc họp mới có quyền đặt phòng cho cuộc họp này.',
+    });
+  }
+
+  if (!hasMinRole(sessionUser.vaiTro, ROLES.NGUOI_DAT_LICH)) {
+    throw new ApiError({
+      status: 403,
+      ma: 'DP03',
+      thongBao: 'Tài khoản của bạn không có quyền đặt phòng họp.',
+    });
+  }
+
+  if (meeting.trangThai !== 'DA_LEN_LICH') {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH02',
+      thongBao: 'Cuộc họp không còn ở trạng thái Đã lên lịch nên không thể đặt phòng.',
+    });
+  }
+
+  if (meeting.datPhong) {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH09',
+      thongBao:
+        'Cuộc họp này đã có phòng họp được đặt. Vui lòng hủy lượt đặt phòng hiện tại trước khi đặt phòng mới.',
+    });
+  }
+
+  // DP06: thieu phong, gio nhan hoac gio tra
+  const reqStart = parseApiDateTime(body.thoiGianNhanPhong);
+  const reqEnd = parseApiDateTime(body.thoiGianTraPhong);
+  if (!body.maPhong || Number.isNaN(body.maPhong) || !reqStart || !reqEnd) {
+    throw new ApiError({
+      status: 400,
+      ma: 'DP06',
+      thongBao: 'Vui lòng chọn phòng họp và nhập đầy đủ thời gian nhận – trả phòng.',
+    });
+  }
+
+  // DP07 (RB31): nguoi dat bi han che phong nay
+  const restriction = getMockRoomRestriction(sessionUser.maNguoiDung, body.maPhong);
+  if (restriction) {
+    const suffix = restriction.lyDo ? `. Lý do: ${restriction.lyDo}` : '';
+    throw new ApiError({
+      status: 403,
+      ma: 'DP07',
+      thongBao: `Bạn không được phép đặt phòng họp này${suffix}`,
+    });
+  }
+
+  // DP08 (RB22): phong khong ton tai, bao tri hoac ngung su dung
+  const room = findMockRoomById(body.maPhong);
+  if (!room) {
+    throw new ApiError({
+      status: 409,
+      ma: 'DP08',
+      thongBao: 'Phòng họp không tồn tại.',
+    });
+  }
+  if (room.trangThai !== 'HOAT_DONG') {
+    throw new ApiError({
+      status: 409,
+      ma: 'DP08',
+      thongBao: 'Phòng họp hiện đang bảo trì hoặc ngừng sử dụng, không thể đặt.',
+    });
+  }
+
+  // DP09 (RB30): suc chua khong du cho so luong nguoi tham du (tinh ca nguoi tao)
+  const totalParticipants = Array.isArray(meeting.dsNguoiThamDu)
+    ? meeting.dsNguoiThamDu.length
+    : 1;
+  if (room.sucChua < totalParticipants) {
+    throw new ApiError({
+      status: 409,
+      ma: 'DP09',
+      thongBao: `Sức chứa phòng họp (${room.sucChua} chỗ) không đủ cho ${totalParticipants} người tham dự của cuộc họp.`,
+    });
+  }
+
+  // DP10 (RB28): trung khung gio voi luot DA_DAT khac (tra dung luc luot sau nhan KHONG trung)
+  const activeBookings = getAllActiveMockBookings();
+  const isOverlapping = activeBookings.some((b) => {
+    if (b.maPhong !== room.maPhong) return false;
+    const bookStart = parseApiDateTime(b.thoiGianNhanPhong);
+    const bookEnd = parseApiDateTime(b.thoiGianTraPhong);
+    if (!bookStart || !bookEnd) return false;
+    return (
+      reqStart.getTime() < bookEnd.getTime() && reqEnd.getTime() > bookStart.getTime()
+    );
+  });
+  if (isOverlapping) {
+    throw new ApiError({
+      status: 409,
+      ma: 'DP10',
+      thongBao:
+        'Phòng họp đã được đặt trong khung giờ này. Vui lòng chọn phòng hoặc khung giờ khác.',
+    });
+  }
+
+  // DP11 (RB09): gio tra phai lon hon gio nhan
+  if (reqEnd.getTime() <= reqStart.getTime()) {
+    throw new ApiError({
+      status: 400,
+      ma: 'DP11',
+      thongBao: 'Thời gian trả phòng phải lớn hơn thời gian nhận phòng.',
+    });
+  }
+
+  // DP12 (RB29): gio nhan - tra phai bao tron gio hop
+  const meetingStart = parseApiDateTime(meeting.thoiGianBatDau);
+  const meetingEnd = parseApiDateTime(meeting.thoiGianKetThuc);
+  if (
+    meetingStart &&
+    meetingEnd &&
+    (reqStart.getTime() > meetingStart.getTime() ||
+      reqEnd.getTime() < meetingEnd.getTime())
+  ) {
+    throw new ApiError({
+      status: 400,
+      ma: 'DP12',
+      thongBao: 'Thời gian nhận – trả phòng phải bao trọn thời gian diễn ra cuộc họp.',
+    });
+  }
+
+  return assignMockMeetingRoomBooking(meeting, {
+    maPhong: room.maPhong,
+    tenPhong: room.tenPhong,
+    thoiGianNhanPhong: body.thoiGianNhanPhong,
+    thoiGianTraPhong: body.thoiGianTraPhong,
   });
 }
