@@ -247,6 +247,52 @@
   flex-wrap: nowrap;
 }
 
+.user-more-btn {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+  color: var(--color-text-secondary);
+}
+
+.user-more-btn.is-open {
+  background-color: var(--blue-50);
+  border-color: var(--blue-200);
+  color: var(--color-primary);
+}
+
+.user-action-dropdown {
+  position: fixed;
+  z-index: 80;
+  width: 192px;
+  padding: 5px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.user-action-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.user-action-dropdown-item:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
 .password-form {
   display: flex;
   flex-direction: column;

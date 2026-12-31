@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarDays, Eye, EyeOff, FlaskConical, Lock, Mail } from 'lucide-react';
+import { CalendarDays, Check, Copy, Eye, EyeOff, FlaskConical, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../utils/authContext';
 import { getMockQuickAccounts } from '../services/authService';
 import { getSafeRedirectPath } from '../components/common/ProtectedRoute';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
+import Modal from '../components/common/Modal';
 import StatusBadge from '../components/common/StatusBadge';
+
+const ADMIN_SUPPORT_EMAIL = 'admin@nhom1.vn';
 
 /**
  * Trang Dang nhap (/dang-nhap) - STT 5 (UC28)
@@ -27,6 +30,8 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ email: '', matKhau: '' });
   const [apiError, setApiError] = useState(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [copiedAdminEmail, setCopiedAdminEmail] = useState(false);
 
   const rawRedirect = location.state?.from || searchParams.get('redirect') || '/';
   const redirectTo = getSafeRedirectPath(rawRedirect);
@@ -93,6 +98,16 @@ export default function LoginPage() {
     setMatKhau(account.matKhau);
     setFieldErrors({ email: '', matKhau: '' });
     setApiError(null);
+  };
+
+  const handleCopyAdminEmail = async () => {
+    try {
+      await navigator.clipboard?.writeText(ADMIN_SUPPORT_EMAIL);
+      setCopiedAdminEmail(true);
+      setTimeout(() => setCopiedAdminEmail(false), 2000);
+    } catch {
+      setCopiedAdminEmail(false);
+    }
   };
 
   const mockAccounts = isMockMode ? getMockQuickAccounts() : [];
@@ -212,7 +227,18 @@ export default function LoginPage() {
             </Button>
 
             <p className="login-forgot-hint">
-              <strong>Quên mật khẩu?</strong> Liên hệ quản trị viên
+              <button
+                type="button"
+                className="forgot-password-link"
+                onClick={() => {
+                  setCopiedAdminEmail(false);
+                  setForgotOpen(true);
+                }}
+                disabled={submitting}
+              >
+                Quên mật khẩu?
+              </button>{' '}
+              <span>Liên hệ quản trị viên</span>
             </p>
           </form>
 
@@ -270,6 +296,55 @@ export default function LoginPage() {
           © {new Date().getFullYear()} Hệ thống Quản lý lịch họp – Nhóm 1
         </footer>
       </div>
+
+      <Modal
+        open={forgotOpen}
+        title="Quên mật khẩu"
+        onClose={() => setForgotOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={handleCopyAdminEmail}>
+              {copiedAdminEmail ? <Check size={15} /> : <Copy size={15} />}
+              <span>{copiedAdminEmail ? 'Đã sao chép email' : 'Sao chép email Quản trị viên'}</span>
+            </Button>
+            <Button variant="primary" onClick={() => setForgotOpen(false)}>
+              Đã hiểu
+            </Button>
+          </>
+        }
+      >
+        <div className="forgot-modal-content">
+          <Alert
+            type="info"
+            message="Hệ thống Quản lý lịch họp sử dụng tài khoản nội bộ do Quản trị viên cấp và quản lý, không hỗ trợ tự đặt lại mật khẩu trực tuyến."
+          />
+
+          <p className="forgot-modal-text">
+            Để được cấp lại mật khẩu, vui lòng liên hệ Quản trị viên hệ thống và cung cấp họ tên
+            cùng địa chỉ email đăng nhập của bạn:
+          </p>
+
+          <div className="forgot-contact-box">
+            <div className="forgot-contact-row">
+              <span className="forgot-contact-label">Email Quản trị viên:</span>
+              <a
+                href={`mailto:${ADMIN_SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                  'Yêu cầu cấp lại mật khẩu - Quản Lý Lịch Họp'
+                )}`}
+                className="forgot-contact-value"
+              >
+                {ADMIN_SUPPORT_EMAIL}
+              </a>
+            </div>
+            {email.trim() && (
+              <div className="forgot-contact-row">
+                <span className="forgot-contact-label">Tài khoản cần hỗ trợ:</span>
+                <span className="forgot-contact-value">{email.trim()}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   KeyRound,
+  MoreVertical,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -47,10 +49,58 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
 
-  // Modal
+  // Modal & menu thao tac 3 cham
   const [createOpen, setCreateOpen] = useState(false);
   const [roleTarget, setRoleTarget] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
+  const [actionMenu, setActionMenu] = useState(null); // { user, top, left }
+  const actionMenuRef = useRef(null);
+
+  // Dong menu 3 cham khi bam ra ngoai, nhan Esc hoac cuon trang
+  useEffect(() => {
+    if (!actionMenu) return undefined;
+
+    const handleMouseDown = (e) => {
+      if (actionMenuRef.current?.contains(e.target)) return;
+      if (e.target.closest?.('[data-user-menu-trigger="true"]')) return;
+      setActionMenu(null);
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setActionMenu(null);
+    };
+
+    const handleViewportChange = () => setActionMenu(null);
+
+    document.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleViewportChange, true);
+    window.addEventListener('resize', handleViewportChange);
+
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleViewportChange, true);
+      window.removeEventListener('resize', handleViewportChange);
+    };
+  }, [actionMenu]);
+
+  const handleToggleActionMenu = (row, event) => {
+    event.stopPropagation();
+    if (actionMenu?.user?.maNguoiDung === row.maNguoiDung) {
+      setActionMenu(null);
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 192;
+    const menuHeight = 52;
+    const openUpward = rect.bottom + menuHeight + 12 > window.innerHeight;
+    const top = openUpward ? Math.max(8, rect.top - menuHeight - 6) : rect.bottom + 6;
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+
+    setActionMenu({ user: row, top, left });
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -219,33 +269,38 @@ export default function UsersPage() {
     {
       key: 'actions',
       title: 'Thao tác',
-      width: '260px',
-      render: (row) => (
-        <div className="table-actions users-row-actions">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setSuccessMessage('');
-              setRoleTarget(row);
-            }}
-          >
-            <ShieldCheck size={14} />
-            <span>Đổi vai trò</span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setSuccessMessage('');
-              setResetTarget(row);
-            }}
-          >
-            <KeyRound size={14} />
-            <span>Đặt lại mật khẩu</span>
-          </Button>
-        </div>
-      ),
+      width: '170px',
+      render: (row) => {
+        const isMenuOpen = actionMenu?.user?.maNguoiDung === row.maNguoiDung;
+        return (
+          <div className="table-actions users-row-actions">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setActionMenu(null);
+                setSuccessMessage('');
+                setRoleTarget(row);
+              }}
+            >
+              <ShieldCheck size={14} />
+              <span>Đổi vai trò</span>
+            </Button>
+            <button
+              type="button"
+              data-user-menu-trigger="true"
+              className={`btn btn-secondary btn-sm user-more-btn ${isMenuOpen ? 'is-open' : ''}`}
+              onClick={(e) => handleToggleActionMenu(row, e)}
+              aria-label={`Thao tác khác cho ${row.hoTen}`}
+              aria-haspopup="menu"
+              aria-expanded={isMenuOpen}
+              title="Thao tác khác"
+            >
+              <MoreVertical size={15} />
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -438,6 +493,32 @@ export default function UsersPage() {
         onClose={() => setResetTarget(null)}
         onResetSuccess={handlePasswordReset}
       />
+
+      {actionMenu &&
+        createPortal(
+          <div
+            ref={actionMenuRef}
+            className="user-action-dropdown"
+            role="menu"
+            style={{ top: actionMenu.top, left: actionMenu.left }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="user-action-dropdown-item"
+              onClick={() => {
+                const target = actionMenu.user;
+                setActionMenu(null);
+                setSuccessMessage('');
+                setResetTarget(target);
+              }}
+            >
+              <KeyRound size={15} aria-hidden="true" />
+              <span>Đặt lại mật khẩu</span>
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

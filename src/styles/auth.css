@@ -174,9 +174,70 @@
   margin-top: -4px;
 }
 
-.login-forgot-hint strong {
-  color: var(--color-text-primary);
+.forgot-password-link {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
   font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.forgot-password-link:hover:not(:disabled) {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.forgot-password-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.forgot-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.forgot-modal-text {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.forgot-contact-box {
+  background: var(--slate-50);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.forgot-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  flex-wrap: wrap;
+}
+
+.forgot-contact-label {
+  color: var(--color-text-muted);
+}
+
+.forgot-contact-value {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+a.forgot-contact-value {
+  color: var(--color-primary);
 }
 
 .login-card-note {
