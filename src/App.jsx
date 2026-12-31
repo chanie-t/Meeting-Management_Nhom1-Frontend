@@ -8,6 +8,7 @@ import ForbiddenPage from './pages/ForbiddenPage';
 import HomePage from './pages/HomePage';
 import UsersPage from './pages/UsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
+import RoomsPage from './pages/RoomsPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -89,17 +90,7 @@ export default function App() {
               }
             />
 
-            <Route
-              path="/phong-hop"
-              element={
-                <PlaceholderPage
-                  title="Quản lý phòng họp"
-                  stt="STT 7 (UC14, UC17)"
-                  owner="TV4"
-                  apiList="GET/POST/PUT /api/phong-hop, POST /api/phong-hop/{ma}/ngung-su-dung"
-                />
-              }
-            />
+            <Route path="/phong-hop" element={<RoomsPage />} />
 
             <Route
               path="/phong-trong"
