@@ -12,7 +12,8 @@
  */
 
 import { api, ApiError, USE_MOCK } from './apiClient';
-import { ROLES } from '../utils/constants';
+import { hasMinRole, ROLES } from '../utils/constants';
+import { parseApiDateTime } from '../utils/dateTime';
 import { getMockSessionUser } from './mockUserStore';
 import {
   addMockRoom,
@@ -20,6 +21,7 @@ import {
   findMockRoomById,
   findMockRoomByName,
   getMockRoomList,
+  queryMockAvailableRooms,
   ROOM_STATUSES,
   updateMockRoom,
 } from './mockRoomStore';
@@ -226,4 +228,68 @@ export async function deactivateRoom(maPhong) {
   }
 
   return deactivateMockRoom(maPhong);
+}
+
+/**
+ * GET /api/phong-hop/trong?gioNhan=&gioTra=&soNguoi=&viTri= (STT 9 - UC13, UC18)
+ * - Quyen: NGUOI_DAT_LICH tro len (ADMIN, NGUOI_DAT_LICH)
+ * - gioNhan, gioTra bat buoc, dinh dang "YYYY-MM-DDTHH:mm:ss" (gio VN, KHONG co Z)
+ * - soNguoi (tinh ca nguoi tao) va viTri co the bo trong
+ * - Tra: [{ maPhong, tenPhong, viTri, sucChua, moTa, biHanChe, lyDoHanChe }]
+ * - Loi khung gio / so nguoi: 400 PT01
+ */
+export async function getAvailableRooms({ gioNhan, gioTra, soNguoi = '', viTri = '' } = {}) {
+  const startStr = (gioNhan || '').trim();
+  const endStr = (gioTra || '').trim();
+  const locationStr = (viTri || '').trim();
+  const hasCapacity = soNguoi !== '' && soNguoi !== null && soNguoi !== undefined;
+  const parsedCapacity = hasCapacity ? Number(soNguoi) : null;
+
+  if (!USE_MOCK) {
+    const params = new URLSearchParams();
+    if (startStr) params.set('gioNhan', startStr);
+    if (endStr) params.set('gioTra', endStr);
+    if (hasCapacity) params.set('soNguoi', String(soNguoi).trim());
+    if (locationStr) params.set('viTri', locationStr);
+    return api.get(`/api/phong-hop/trong?${params.toString()}`);
+  }
+
+  await delay(220);
+  const sessionUser = assertMockLoggedIn();
+  if (!hasMinRole(sessionUser.vaiTro, ROLES.NGUOI_DAT_LICH)) {
+    throw new ApiError({
+      status: 403,
+      ma: 'Q02',
+      thongBao: 'Chỉ Người đặt lịch hoặc Quản trị viên mới có quyền tra cứu phòng trống.',
+    });
+  }
+
+  // UC13 ngoai le 4a (khop sp_xem_phong_trong)
+  const startDate = parseApiDateTime(startStr);
+  const endDate = parseApiDateTime(endStr);
+  if (!startDate || !endDate || endDate.getTime() <= startDate.getTime()) {
+    throw new ApiError({
+      status: 400,
+      ma: 'PT01',
+      thongBao:
+        'Vui lòng nhập đầy đủ khung giờ và đảm bảo thời gian trả phòng lớn hơn thời gian nhận phòng',
+    });
+  }
+
+  // UC13 ngoai le 4b (khop sp_xem_phong_trong)
+  if (hasCapacity && (!Number.isInteger(parsedCapacity) || parsedCapacity <= 0)) {
+    throw new ApiError({
+      status: 400,
+      ma: 'PT01',
+      thongBao: 'Sức chứa tối thiểu phải là số nguyên dương lớn hơn 0',
+    });
+  }
+
+  return queryMockAvailableRooms({
+    maNguoiDung: sessionUser.maNguoiDung,
+    gioNhan: startStr,
+    gioTra: endStr,
+    soNguoi: parsedCapacity,
+    viTri: locationStr,
+  });
 }

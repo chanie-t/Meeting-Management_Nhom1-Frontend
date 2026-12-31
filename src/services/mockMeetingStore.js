@@ -323,3 +323,21 @@ export function addMockParticipants(meeting, participants = []) {
   }
   return added;
 }
+
+/**
+ * Tra toan bo luot dat phong tu mockMeetings de dong bo kiem tra trung gio (RB28)
+ * cho STT 9 (Xem phong trong) & STT 10 (Dat phong).
+ */
+export function getAllMockMeetingRoomBookings() {
+  return mockMeetings
+    .filter((m) => m.datPhong && m.trangThai !== 'DA_HUY')
+    .map((m) => ({
+      maDatPhong: m.datPhong.maDatPhong,
+      maCuocHop: m.maCuocHop,
+      maPhong: m.datPhong.maPhong,
+      thoiGianNhanPhong: m.datPhong.thoiGianNhanPhong,
+      thoiGianTraPhong: m.datPhong.thoiGianTraPhong,
+      trangThai: m.datPhong.trangThai || 'DA_DAT',
+      lyDoHuy: m.datPhong.lyDoHuy || null,
+    }));
+}

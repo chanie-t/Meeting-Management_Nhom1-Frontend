@@ -11,6 +11,7 @@ import MeetingDetailPage from './pages/MeetingDetailPage';
 import UsersPage from './pages/UsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import RoomsPage from './pages/RoomsPage';
+import AvailableRoomsPage from './pages/AvailableRoomsPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -83,12 +84,7 @@ export default function App() {
               path="/phong-trong"
               element={
                 <ProtectedRoute minRole={ROLES.NGUOI_DAT_LICH}>
-                  <PlaceholderPage
-                    title="Xem phòng trống"
-                    stt="STT 9 (UC13, UC18)"
-                    owner="TV4"
-                    apiList="GET /api/phong-hop/trong"
-                  />
+                  <AvailableRoomsPage />
                 </ProtectedRoute>
               }
             />
