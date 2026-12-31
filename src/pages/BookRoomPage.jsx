@@ -36,6 +36,7 @@ import {
   formatDisplayDateTimeVN,
   formatMeetingRange,
   inputLocalToApi,
+  isPastDateTime,
   parseApiDateTime,
 } from '../utils/dateTime';
 
@@ -52,7 +53,14 @@ function computeBufferedInputs(startApiStr, endApiStr, bufferMinutes) {
     return { gioNhan: '', gioTra: '' };
   }
   const offsetMs = bufferMinutes * 60 * 1000;
-  const receive = new Date(startDate.getTime() - offsetMs);
+  let receive = new Date(startDate.getTime() - offsetMs);
+  const somNhat = Date.now() + 60 * 1000;
+  if (receive.getTime() < somNhat) {
+    // Giờ nhận đã qua: lấy mốc 5 phút kế tiếp, không muộn hơn giờ họp
+    const namPhut = 5 * 60 * 1000;
+    const tiepTheo = new Date(Math.ceil(somNhat / namPhut) * namPhut);
+    receive = tiepTheo < startDate ? tiepTheo : startDate;
+  }
   const returnTime = new Date(endDate.getTime() + offsetMs);
   return {
     gioNhan: apiToInputLocal(formatDateTimeForApi(receive)),
@@ -178,7 +186,7 @@ export default function BookRoomPage() {
 
       let initStart;
       let initEnd;
-      if (stateGioNhan && stateGioTra) {
+      if (stateGioNhan && stateGioTra && !isPastDateTime(stateGioNhan)) {
         initStart = apiToInputLocal(stateGioNhan);
         initEnd = apiToInputLocal(stateGioTra);
         setActiveBuffer(null);
@@ -284,6 +292,9 @@ export default function BookRoomPage() {
     const mStart = parseApiDateTime(meeting.thoiGianBatDau);
     const mEnd = parseApiDateTime(meeting.thoiGianKetThuc);
     if (!reqStart || !reqEnd || !mStart || !mEnd) return '';
+    if (isPastDateTime(inputLocalToApi(gioNhan))) {
+      return 'Giờ nhận phòng đã qua, vui lòng chọn giờ muộn hơn (CH08).';
+    }
     if (reqEnd.getTime() <= reqStart.getTime()) {
       return 'Thời gian trả phòng phải lớn hơn thời gian nhận phòng (RB09).';
     }
