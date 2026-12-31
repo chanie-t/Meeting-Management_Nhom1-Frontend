@@ -23,6 +23,7 @@ import {
 import {
   addMockMeeting,
   addMockParticipants,
+  cancelMockMeetingRecord,
   canUserViewMockMeeting,
   findMockMeetingById,
   findMockScheduleConflicts,
@@ -379,4 +380,78 @@ export async function updateMeeting(
   }
 
   return updateMockMeetingRecord(meeting, body);
+}
+
+/**
+ * 8. POST /api/cuoc-hop/{ma}/huy  (STT 13 - Huy cuoc hop - US2 / UC03)
+ * Body: { lyDoHuy } (bat buoc, toi da 500 ky tu - RB33)
+ * Quy tac bat buoc:
+ *   - Chi nguoi tao (403 CH01)
+ *   - Chi khi con DA_LEN_LICH (409 CH02)
+ *   - Chua den gio bat dau cuoc hop (409 CH03)
+ *   - Co ly do huy hop le 1..500 ky tu (400 CH04)
+ *   - Huy cuoc hop se dong thoi huy phong da dat (neu co) va gui thong bao HUY_HOP
+ */
+export async function cancelMeeting(maCuocHop, { lyDoHuy = '' } = {}) {
+  const trimmedReason = String(lyDoHuy || '').trim();
+  const body = { lyDoHuy: trimmedReason };
+
+  if (!USE_MOCK) {
+    return api.post(`/api/cuoc-hop/${maCuocHop}/huy`, body);
+  }
+
+  await delay(260);
+  const user = assertMockCanBook();
+
+  const meeting = findMockMeetingById(maCuocHop);
+  if (!meeting) {
+    throw new ApiError({
+      status: 404,
+      ma: 'DL02',
+      thongBao: 'Không tìm thấy cuộc họp yêu cầu.',
+    });
+  }
+
+  if (meeting.maNguoiTao !== user.maNguoiDung) {
+    throw new ApiError({
+      status: 403,
+      ma: 'CH01',
+      thongBao: 'Chỉ người tạo cuộc họp mới có quyền hủy cuộc họp này.',
+    });
+  }
+
+  if (meeting.trangThai !== 'DA_LEN_LICH') {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH02',
+      thongBao: 'Chỉ có thể hủy cuộc họp khi đang ở trạng thái Đã lên lịch.',
+    });
+  }
+
+  const startDate = parseApiDateTime(meeting.thoiGianBatDau);
+  if (startDate && startDate.getTime() <= Date.now()) {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH03',
+      thongBao: 'Không thể hủy cuộc họp vì đã đến hoặc quá giờ bắt đầu.',
+    });
+  }
+
+  if (!trimmedReason) {
+    throw new ApiError({
+      status: 400,
+      ma: 'CH04',
+      thongBao: 'Vui lòng nhập lý do hủy cuộc họp.',
+    });
+  }
+
+  if (trimmedReason.length > 500) {
+    throw new ApiError({
+      status: 400,
+      ma: 'CH04',
+      thongBao: 'Lý do hủy cuộc họp không được vượt quá 500 ký tự.',
+    });
+  }
+
+  return cancelMockMeetingRecord(meeting, trimmedReason);
 }

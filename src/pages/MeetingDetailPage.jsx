@@ -8,6 +8,7 @@ import {
   Edit3,
   QrCode,
   RefreshCw,
+  Trash2,
   User,
   UserPlus,
   X,
@@ -18,9 +19,11 @@ import StatusBadge from '../components/common/StatusBadge';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import InviteParticipantsModal from '../components/meetings/InviteParticipantsModal';
+import CancelMeetingModal from '../components/meetings/CancelMeetingModal';
 import CancelBookingModal from '../components/rooms/CancelBookingModal';
 import NotFoundPage from './NotFoundPage';
 import { getMeetingDetail } from '../services/meetingService';
+import { useAuth } from '../utils/authContext';
 import { formatDisplayDateTimeVN, formatMeetingRange } from '../utils/dateTime';
 
 /**
@@ -32,6 +35,7 @@ import { formatDisplayDateTimeVN, formatMeetingRange } from '../utils/dateTime';
 export default function MeetingDetailPage() {
   const { ma } = useParams();
   const location = useLocation();
+  const { user: currentUser } = useAuth();
 
   const [meeting, setMeeting] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,6 +45,7 @@ export default function MeetingDetailPage() {
   const [warningMessage, setWarningMessage] = useState(location.state?.warningMessage || '');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [cancelBookingOpen, setCancelBookingOpen] = useState(false);
+  const [cancelMeetingOpen, setCancelMeetingOpen] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -62,7 +67,7 @@ export default function MeetingDetailPage() {
 
   useEffect(() => {
     loadDetail();
-  }, [loadDetail]);
+  }, [loadDetail, currentUser?.maNguoiDung]);
 
   const handleInvited = async (addedCount) => {
     setInviteOpen(false);
@@ -74,6 +79,16 @@ export default function MeetingDetailPage() {
     setCancelBookingOpen(false);
     setSuccessMessage(
       `Đã hủy đặt phòng "${cancelledBooking.tenPhong}". Cuộc họp vẫn được giữ nguyên và phòng đã trống trở lại.`
+    );
+    await loadDetail();
+  };
+
+  const handleMeetingCancelled = async ({ hadBooking, roomName }) => {
+    setCancelMeetingOpen(false);
+    setSuccessMessage(
+      hadBooking && roomName
+        ? `Đã hủy cuộc họp thành công, đồng thời hủy lượt đặt phòng "${roomName}" và gửi thông báo hủy tới người tham dự.`
+        : 'Đã hủy cuộc họp thành công và gửi thông báo hủy tới người tham dự.'
     );
     await loadDetail();
   };
@@ -327,7 +342,11 @@ export default function MeetingDetailPage() {
                 </div>
               ) : (
                 <div className="meeting-room-box">
-                  <p className="text-muted">Cuộc họp này hiện chưa đặt phòng họp.</p>
+                  <p className="text-muted">
+                    {meeting.trangThai === 'DA_HUY'
+                      ? 'Cuộc họp đã bị hủy (lượt đặt phòng kèm theo, nếu có, đã được giải phóng).'
+                      : 'Cuộc họp này hiện chưa đặt phòng họp.'}
+                  </p>
                   {isScheduledCreator && (
                     <Link
                       to={`/cuoc-hop/${meeting.maCuocHop}/dat-phong`}
@@ -368,10 +387,18 @@ export default function MeetingDetailPage() {
                     <span>Sửa lịch họp</span>
                   </Link>
 
-                  {/*
-                    SLOT STT 13 (TV5 - Huy cuoc hop):
-                    Gan nut "Huy cuoc hop" (mo Modal nhap lyDoHuy <= 500 ky tu, goi POST /api/cuoc-hop/{ma}/huy) tai day.
-                  */}
+                  <div className="meeting-action-divider" aria-hidden="true" />
+
+                  <Button
+                    variant="danger-outline"
+                    onClick={() => {
+                      setSuccessMessage('');
+                      setCancelMeetingOpen(true);
+                    }}
+                  >
+                    <Trash2 size={16} />
+                    <span>Hủy cuộc họp</span>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -391,6 +418,13 @@ export default function MeetingDetailPage() {
         meeting={meeting}
         onClose={() => setCancelBookingOpen(false)}
         onCancelled={handleBookingCancelled}
+      />
+
+      <CancelMeetingModal
+        open={cancelMeetingOpen}
+        meeting={meeting}
+        onClose={() => setCancelMeetingOpen(false)}
+        onCancelled={handleMeetingCancelled}
       />
     </div>
   );

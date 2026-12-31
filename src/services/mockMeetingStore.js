@@ -6,7 +6,11 @@
  * - Khop 100% ten truong Danh_sach_API.md (Ban 2).
  */
 
-import { buildRelativeApiDateTime, parseApiDateTime } from '../utils/dateTime';
+import {
+  buildRelativeApiDateTime,
+  formatDateTimeForApi,
+  parseApiDateTime,
+} from '../utils/dateTime';
 import { findMockUserById } from './mockUserStore';
 
 const mockMeetings = [
@@ -115,12 +119,29 @@ const mockMeetings = [
       { maNguoiDung: 5, vaiTroHop: 'THANH_VIEN', trangThaiPhanHoi: 'CHO_PHAN_HOI' },
     ],
   },
+  {
+    maCuocHop: 106,
+    tieuDe: 'Họp rà soát nhanh trước giờ triển khai (đã đến giờ)',
+    noiDung: 'Cuộc họp mẫu ở trạng thái DA_LEN_LICH nhưng đã đến giờ bắt đầu để kiểm thử mã lỗi CH03.',
+    thoiGianBatDau: formatDateTimeForApi(new Date(Date.now() - 10 * 60 * 1000)),
+    thoiGianKetThuc: formatDateTimeForApi(new Date(Date.now() + 50 * 60 * 1000)),
+    trangThai: 'DA_LEN_LICH',
+    lyDoHuy: null,
+    maNguoiTao: 1, // Nguyen Thuy Trang (ADMIN)
+    maQrCheckin: 'QR-NHOM1-106-T5R2',
+    datPhong: null,
+    dsNguoiThamDu: [
+      { maNguoiDung: 1, vaiTroHop: 'NGUOI_CHU_TRI', trangThaiPhanHoi: 'DONG_Y' },
+      { maNguoiDung: 4, vaiTroHop: 'THANH_VIEN', trangThaiPhanHoi: 'DONG_Y' },
+      { maNguoiDung: 5, vaiTroHop: 'THANH_VIEN', trangThaiPhanHoi: 'CHO_PHAN_HOI' },
+    ],
+  },
 ];
 
 // Ghi nhan thong bao MOI_HOP (chuan bi cho phan Thong bao sau nay)
 const mockNotifications = [];
 
-let nextMeetingId = 106;
+let nextMeetingId = 107;
 
 function resolveUserName(maNguoiDung) {
   const user = findMockUserById(maNguoiDung);
@@ -439,4 +460,42 @@ export function updateMockMeetingRecord(
   }
 
   return toMeetingDetail(meeting, meeting.maNguoiTao);
+}
+
+/**
+ * Huy cuoc hop (STT 13 - US2 / UC03) trong 1 thao tac dong bo:
+ *   1. Doi cuoc_hop.trangThai = 'DA_HUY' va luu lyDoHuy (RB33)
+ *   2. Neu co datPhong -> huy luon dat_phong sang DA_HUY va giai phong phong (trong lai o /phong-trong)
+ *   3. Gui thong bao HUY_HOP cho tung nguoi tham du khac (bo qua nguoi tao va nguoi da TU_CHOI)
+ *   // TODO (nhom Thiet bi sau 14 STT): bo sung huy cac luot dat_thiet_bi kem theo tai day.
+ */
+export function cancelMockMeetingRecord(meeting, lyDoHuy) {
+  const trimmedReason = lyDoHuy.trim();
+  const cancelledRoom = meeting.datPhong ? { ...meeting.datPhong } : null;
+
+  meeting.trangThai = 'DA_HUY';
+  meeting.lyDoHuy = trimmedReason;
+
+  if (meeting.datPhong) {
+    cancelMockMeetingRoomBooking(meeting, `Tự động hủy do cuộc họp bị hủy: ${trimmedReason}`);
+  }
+
+  for (const participant of meeting.dsNguoiThamDu) {
+    if (participant.maNguoiDung === meeting.maNguoiTao) continue;
+    if (participant.trangThaiPhanHoi === 'TU_CHOI') continue;
+    mockNotifications.unshift({
+      loai: 'HUY_HOP',
+      maNguoiNhan: participant.maNguoiDung,
+      maCuocHop: meeting.maCuocHop,
+      noiDung: `Cuộc họp "${meeting.tieuDe}" đã bị hủy. Lý do: ${trimmedReason}`,
+    });
+  }
+
+  return {
+    maCuocHop: meeting.maCuocHop,
+    trangThai: 'DA_HUY',
+    lyDoHuy: trimmedReason,
+    daHuyPhong: Boolean(cancelledRoom),
+    tenPhongDaHuy: cancelledRoom ? cancelledRoom.tenPhong : null,
+  };
 }
