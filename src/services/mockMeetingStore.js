@@ -362,3 +362,30 @@ export function assignMockMeetingRoomBooking(
   };
   return { maDatPhong };
 }
+
+/**
+ * Cap nhat thong tin cuoc hop (STT 11 - UC02) va ghi nhan thong bao CAP_NHAT_LICH
+ * cho cac nguoi tham du khac (bo qua nguoi tao va nguoi da TU_CHOI).
+ */
+export function updateMockMeetingRecord(
+  meeting,
+  { tieuDe, noiDung, thoiGianBatDau, thoiGianKetThuc }
+) {
+  meeting.tieuDe = tieuDe.trim();
+  meeting.noiDung = (noiDung || '').trim();
+  meeting.thoiGianBatDau = thoiGianBatDau;
+  meeting.thoiGianKetThuc = thoiGianKetThuc;
+
+  for (const participant of meeting.dsNguoiThamDu) {
+    if (participant.maNguoiDung === meeting.maNguoiTao) continue;
+    if (participant.trangThaiPhanHoi === 'TU_CHOI') continue;
+    mockNotifications.unshift({
+      loai: 'CAP_NHAT_LICH',
+      maNguoiNhan: participant.maNguoiDung,
+      maCuocHop: meeting.maCuocHop,
+      noiDung: `Cuộc họp "${meeting.tieuDe}" vừa được cập nhật thông tin/thời gian.`,
+    });
+  }
+
+  return toMeetingDetail(meeting, meeting.maNguoiTao);
+}

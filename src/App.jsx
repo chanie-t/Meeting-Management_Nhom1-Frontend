@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import ForbiddenPage from './pages/ForbiddenPage';
 import MeetingsPage from './pages/MeetingsPage';
 import CreateMeetingPage from './pages/CreateMeetingPage';
+import EditMeetingPage from './pages/EditMeetingPage';
 import MeetingDetailPage from './pages/MeetingDetailPage';
 import UsersPage from './pages/UsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
@@ -55,12 +56,7 @@ export default function App() {
               path="/cuoc-hop/:ma/sua"
               element={
                 <ProtectedRoute minRole={ROLES.NGUOI_DAT_LICH}>
-                  <PlaceholderPage
-                    title="Sửa lịch họp"
-                    stt="STT 11 (UC02)"
-                    owner="TV5"
-                    apiList="PUT /api/cuoc-hop/{ma}"
-                  />
+                  <EditMeetingPage />
                 </ProtectedRoute>
               }
             />

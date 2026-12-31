@@ -28,6 +28,7 @@ import {
   findMockScheduleConflicts,
   getMockMeetingsForUser,
   toMeetingDetail,
+  updateMockMeetingRecord,
 } from './mockMeetingStore';
 
 function delay(ms) {
@@ -278,4 +279,104 @@ export async function inviteParticipants(maCuocHop, participants = []) {
 
   addMockParticipants(meeting, body);
   return toMeetingDetail(meeting, user.maNguoiDung);
+}
+
+/**
+ * 7. PUT /api/cuoc-hop/{ma}  (STT 11 - Sua lich hop - UC02)
+ * Body: { tieuDe, noiDung, thoiGianBatDau, thoiGianKetThuc }
+ * Quy tac bat buoc:
+ *   - Chi nguoi tao (403 CH01)
+ *   - Chi khi con DA_LEN_LICH (409 CH02)
+ *   - thoiGianKetThuc > thoiGianBatDau (400 RB08)
+ *   - Gio bat dau moi khong o qua khu (400 CH08)
+ *   - Neu da dat phong (RB29): gio hop moi phai nam trong gio nhan - tra phong (409 CH06)
+ */
+export async function updateMeeting(
+  maCuocHop,
+  { tieuDe, noiDung = '', thoiGianBatDau, thoiGianKetThuc }
+) {
+  const body = {
+    tieuDe: (tieuDe || '').trim(),
+    noiDung: (noiDung || '').trim(),
+    thoiGianBatDau,
+    thoiGianKetThuc,
+  };
+
+  if (!USE_MOCK) {
+    return api.put(`/api/cuoc-hop/${maCuocHop}`, body);
+  }
+
+  await delay(260);
+  const user = assertMockCanBook();
+
+  const meeting = findMockMeetingById(maCuocHop);
+  if (!meeting) {
+    throw new ApiError({
+      status: 404,
+      ma: 'DL02',
+      thongBao: 'Không tìm thấy cuộc họp yêu cầu.',
+    });
+  }
+
+  if (meeting.maNguoiTao !== user.maNguoiDung) {
+    throw new ApiError({
+      status: 403,
+      ma: 'CH01',
+      thongBao: 'Chỉ người tạo cuộc họp mới có quyền sửa lịch họp này.',
+    });
+  }
+
+  if (meeting.trangThai !== 'DA_LEN_LICH') {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH02',
+      thongBao: 'Chỉ có thể sửa lịch họp khi cuộc họp đang ở trạng thái Đã lên lịch.',
+    });
+  }
+
+  if (!body.tieuDe || !body.thoiGianBatDau || !body.thoiGianKetThuc) {
+    throw new ApiError({
+      status: 400,
+      ma: 'DL01',
+      thongBao: 'Vui lòng nhập đầy đủ tiêu đề và thời gian cuộc họp.',
+    });
+  }
+
+  const start = parseApiDateTime(body.thoiGianBatDau);
+  const end = parseApiDateTime(body.thoiGianKetThuc);
+  if (!start || !end || end.getTime() <= start.getTime()) {
+    throw new ApiError({
+      status: 400,
+      ma: 'RB08',
+      thongBao: 'Thời gian kết thúc phải lớn hơn thời gian bắt đầu.',
+    });
+  }
+
+  if (isPastDateTime(body.thoiGianBatDau)) {
+    throw new ApiError({
+      status: 400,
+      ma: 'CH08',
+      thongBao: 'Không thể đặt giờ bắt đầu cuộc họp ở thời điểm đã qua.',
+    });
+  }
+
+  // RB29 (CH06): Da dat phong -> gio hop moi phai nam trong gio nhan - tra phong
+  if (meeting.datPhong) {
+    const roomStart = parseApiDateTime(meeting.datPhong.thoiGianNhanPhong);
+    const roomEnd = parseApiDateTime(meeting.datPhong.thoiGianTraPhong);
+    if (
+      roomStart &&
+      roomEnd &&
+      (start.getTime() < roomStart.getTime() || end.getTime() > roomEnd.getTime())
+    ) {
+      throw new ApiError({
+        status: 409,
+        ma: 'CH06',
+        thongBao:
+          'Giờ họp mới vượt quá khung giờ nhận – trả phòng đã đặt. Vui lòng chọn giờ trong khung phòng đã đặt hoặc hủy phòng trước.',
+      });
+    }
+  }
+
+  return updateMockMeetingRecord(meeting, body);
 }
