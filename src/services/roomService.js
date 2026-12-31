@@ -13,7 +13,7 @@
 
 import { api, ApiError, USE_MOCK } from './apiClient';
 import { hasMinRole, ROLES } from '../utils/constants';
-import { parseApiDateTime } from '../utils/dateTime';
+import { isPastDateTime, parseApiDateTime } from '../utils/dateTime';
 import { getMockSessionUser } from './mockUserStore';
 import {
   assignMockMeetingRoomBooking,
@@ -377,6 +377,15 @@ export async function bookRoomForMeeting(maCuocHop, payload) {
       status: 400,
       ma: 'DP06',
       thongBao: 'Vui lòng chọn phòng họp và nhập đầy đủ thời gian nhận – trả phòng.',
+    });
+  }
+
+  // CH08 (Ban 2): gio nhan phong da qua
+  if (isPastDateTime(body.thoiGianNhanPhong)) {
+    throw new ApiError({
+      status: 400,
+      ma: 'CH08',
+      thongBao: 'Giờ nhận phòng đã qua, vui lòng chọn giờ muộn hơn.',
     });
   }
 
