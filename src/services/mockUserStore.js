@@ -163,6 +163,32 @@ export function getMockUserList() {
 }
 
 /**
+ * Tra danh sach nhan vien dang hoat dong (trangThai = 1) cho GET /api/nhan-vien?tuKhoa=
+ */
+export function searchActiveMockEmployees(tuKhoa = '') {
+  const keyword = (tuKhoa || '').trim().toLowerCase();
+  return mockUsers
+    .filter((u) => u.trangThai === 1)
+    .map((u) => {
+      const dept = findDepartmentById(u.maPhongBan);
+      return {
+        maNguoiDung: u.maNguoiDung,
+        hoTen: u.hoTen,
+        email: u.email,
+        tenPhongBan: dept ? dept.tenPhongBan : '—',
+      };
+    })
+    .filter((emp) => {
+      if (!keyword) return true;
+      return (
+        emp.hoTen.toLowerCase().includes(keyword) ||
+        emp.email.toLowerCase().includes(keyword) ||
+        emp.tenPhongBan.toLowerCase().includes(keyword)
+      );
+    });
+}
+
+/**
  * Tra danh sach cho hop "Tai khoan test nhanh (Mock)" tren trang /dang-nhap
  * (cap nhat dong khi Admin tao tai khoan moi hoac doi vai tro)
  */

@@ -5,7 +5,9 @@ import AppLayout from './components/Layout/AppLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import ForbiddenPage from './pages/ForbiddenPage';
-import HomePage from './pages/HomePage';
+import MeetingsPage from './pages/MeetingsPage';
+import CreateMeetingPage from './pages/CreateMeetingPage';
+import MeetingDetailPage from './pages/MeetingDetailPage';
 import UsersPage from './pages/UsersPage';
 import ChangePasswordPage from './pages/ChangePasswordPage';
 import RoomsPage from './pages/RoomsPage';
@@ -34,33 +36,18 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<MeetingsPage />} />
 
             <Route
               path="/cuoc-hop/tao"
               element={
                 <ProtectedRoute minRole={ROLES.NGUOI_DAT_LICH}>
-                  <PlaceholderPage
-                    title="Tạo lịch họp mới"
-                    stt="STT 8 (UC01, UC05)"
-                    owner="TV5"
-                    apiList="GET /api/nhan-vien, POST /api/cuoc-hop/kiem-tra-trung-lich, POST /api/cuoc-hop"
-                  />
+                  <CreateMeetingPage />
                 </ProtectedRoute>
               }
             />
 
-            <Route
-              path="/cuoc-hop/:ma"
-              element={
-                <PlaceholderPage
-                  title="Chi tiết cuộc họp"
-                  stt="STT 8 / 12 / 13"
-                  owner="TV5 (kèm nút Hủy đặt phòng của TV4)"
-                  apiList="GET /api/cuoc-hop/{ma}, POST /api/dat-phong/{ma}/huy, POST /api/cuoc-hop/{ma}/huy"
-                />
-              }
-            />
+            <Route path="/cuoc-hop/:ma" element={<MeetingDetailPage />} />
 
             <Route
               path="/cuoc-hop/:ma/sua"

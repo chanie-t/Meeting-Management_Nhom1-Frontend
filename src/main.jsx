@@ -7,6 +7,7 @@ import './styles/common.css';
 import './styles/auth.css';
 import './styles/users.css';
 import './styles/rooms.css';
+import './styles/meetings.css';
 import App from './App';
 
 createRoot(document.getElementById('root')).render(
