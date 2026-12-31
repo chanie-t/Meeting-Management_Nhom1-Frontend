@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Building2,
   CalendarClock,
+  CalendarX2,
   Edit3,
   QrCode,
   RefreshCw,
@@ -17,6 +18,7 @@ import StatusBadge from '../components/common/StatusBadge';
 import Alert from '../components/common/Alert';
 import Button from '../components/common/Button';
 import InviteParticipantsModal from '../components/meetings/InviteParticipantsModal';
+import CancelBookingModal from '../components/rooms/CancelBookingModal';
 import NotFoundPage from './NotFoundPage';
 import { getMeetingDetail } from '../services/meetingService';
 import { formatDisplayDateTimeVN, formatMeetingRange } from '../utils/dateTime';
@@ -38,6 +40,7 @@ export default function MeetingDetailPage() {
   const [successMessage, setSuccessMessage] = useState(location.state?.successMessage || '');
   const [warningMessage, setWarningMessage] = useState(location.state?.warningMessage || '');
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [cancelBookingOpen, setCancelBookingOpen] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -64,6 +67,14 @@ export default function MeetingDetailPage() {
   const handleInvited = async (addedCount) => {
     setInviteOpen(false);
     setSuccessMessage(`Đã mời thêm ${addedCount} người tham dự vào cuộc họp.`);
+    await loadDetail();
+  };
+
+  const handleBookingCancelled = async (cancelledBooking) => {
+    setCancelBookingOpen(false);
+    setSuccessMessage(
+      `Đã hủy đặt phòng "${cancelledBooking.tenPhong}". Cuộc họp vẫn được giữ nguyên và phòng đã trống trở lại.`
+    );
     await loadDetail();
   };
 
@@ -298,11 +309,21 @@ export default function MeetingDetailPage() {
                       Trả phòng: <strong>{formatDisplayDateTimeVN(meeting.datPhong.thoiGianTraPhong)}</strong>
                     </span>
                   </div>
-                  {/*
-                    SLOT STT 12 (TV4 - Huy dat phong):
-                    Theo chot Ban 2 (CH09), khi datPhong !== null KHONG hien nut Dat phong.
-                    TV4 gan nut "Huy dat phong" (POST /api/dat-phong/{maDatPhong}/huy) ngay tai day.
-                  */}
+                  {isScheduledCreator && (
+                    <div className="cancel-booking-trigger">
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => {
+                          setSuccessMessage('');
+                          setCancelBookingOpen(true);
+                        }}
+                      >
+                        <CalendarX2 size={15} />
+                        <span>Hủy đặt phòng</span>
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="meeting-room-box">
@@ -363,6 +384,13 @@ export default function MeetingDetailPage() {
         meeting={meeting}
         onClose={() => setInviteOpen(false)}
         onInvited={handleInvited}
+      />
+
+      <CancelBookingModal
+        open={cancelBookingOpen}
+        meeting={meeting}
+        onClose={() => setCancelBookingOpen(false)}
+        onCancelled={handleBookingCancelled}
       />
     </div>
   );

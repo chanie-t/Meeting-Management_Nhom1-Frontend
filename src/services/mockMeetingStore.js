@@ -344,6 +344,9 @@ export function getAllMockMeetingRoomBookings() {
 
 let nextBookingId = 504;
 
+// Luu lich su cac luot dat phong da huy (de mo phong ma loi CH07 neu huy lai)
+const mockCancelledBookings = [];
+
 /**
  * Gan luot dat phong moi (trangThai DA_DAT) cho cuoc hop trong Mock Mode (STT 10 - UC15).
  */
@@ -361,6 +364,54 @@ export function assignMockMeetingRoomBooking(
     trangThai: 'DA_DAT',
   };
   return { maDatPhong };
+}
+
+/**
+ * Tim luot dat phong theo maDatPhong (STT 12 - UC16):
+ *   - Tra { meeting, booking, alreadyCancelled: false } neu dang DA_DAT
+ *   - Tra { meeting: null, booking, alreadyCancelled: true } neu da huy truoc do (CH07)
+ *   - Tra null neu khong ton tai (DL02)
+ */
+export function findMockBookingContextById(maDatPhong) {
+  const targetId = Number(maDatPhong);
+  const meeting = mockMeetings.find((m) => m.datPhong && m.datPhong.maDatPhong === targetId);
+  if (meeting) {
+    return {
+      meeting,
+      booking: meeting.datPhong,
+      alreadyCancelled: meeting.datPhong.trangThai === 'DA_HUY',
+    };
+  }
+  const cancelled = mockCancelledBookings.find((b) => b.maDatPhong === targetId);
+  if (cancelled) {
+    return {
+      meeting: null,
+      booking: cancelled,
+      alreadyCancelled: true,
+    };
+  }
+  return null;
+}
+
+/**
+ * Huy luot dat phong (STT 12 - UC16):
+ *   - Doi dat_phong sang DA_HUY kem lyDoHuy (RB35)
+ *   - Giai phong phong (meeting.datPhong = null) nhung GIU NGUYEN cuoc hop
+ */
+export function cancelMockMeetingRoomBooking(meeting, lyDoHuy) {
+  const cancelledRecord = {
+    ...meeting.datPhong,
+    maCuocHop: meeting.maCuocHop,
+    trangThai: 'DA_HUY',
+    lyDoHuy,
+  };
+  mockCancelledBookings.unshift(cancelledRecord);
+  meeting.datPhong = null;
+  return {
+    maDatPhong: cancelledRecord.maDatPhong,
+    trangThai: 'DA_HUY',
+    lyDoHuy: cancelledRecord.lyDoHuy,
+  };
 }
 
 /**

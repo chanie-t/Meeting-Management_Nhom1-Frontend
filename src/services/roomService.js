@@ -17,6 +17,8 @@ import { isPastDateTime, parseApiDateTime } from '../utils/dateTime';
 import { getMockSessionUser } from './mockUserStore';
 import {
   assignMockMeetingRoomBooking,
+  cancelMockMeetingRoomBooking,
+  findMockBookingContextById,
   findMockMeetingById,
 } from './mockMeetingStore';
 import {
@@ -480,4 +482,78 @@ export async function bookRoomForMeeting(maCuocHop, payload) {
     thoiGianNhanPhong: body.thoiGianNhanPhong,
     thoiGianTraPhong: body.thoiGianTraPhong,
   });
+}
+
+/**
+ * POST /api/dat-phong/{ma}/huy (STT 12 - UC16)
+ * Body: { lyDoHuy } (bat buoc RB35, toi da 500 ky tu)
+ * Quy tac:
+ *   - Chi nguoi tao cuoc hop moi duoc huy dat phong (CH01 403)
+ *   - Cuoc hop con o trang thai DA_LEN_LICH (CH02 409)
+ *   - Luot dat phong da huy truoc do -> CH07 409
+ *   - Thieu ly do huy -> CH04 400; qua 500 ky tu -> DL01 400
+ *   - Chi doi dat_phong sang DA_HUY, cuoc hop giu nguyen.
+ */
+export async function cancelRoomBooking(maDatPhong, payload) {
+  const lyDoHuy = (payload?.lyDoHuy || '').trim();
+  const body = { lyDoHuy };
+
+  if (!USE_MOCK) {
+    return api.post(`/api/dat-phong/${maDatPhong}/huy`, body);
+  }
+
+  await delay(240);
+  const sessionUser = assertMockLoggedIn();
+
+  const ctx = findMockBookingContextById(maDatPhong);
+  if (!ctx) {
+    throw new ApiError({
+      status: 404,
+      ma: 'DL02',
+      thongBao: 'Không tìm thấy lượt đặt phòng cần hủy.',
+    });
+  }
+
+  if (ctx.alreadyCancelled) {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH07',
+      thongBao: 'Lượt đặt phòng này đã được hủy trước đó.',
+    });
+  }
+
+  const { meeting } = ctx;
+  if (meeting.maNguoiTao !== sessionUser.maNguoiDung) {
+    throw new ApiError({
+      status: 403,
+      ma: 'CH01',
+      thongBao: 'Chỉ người tạo cuộc họp mới có quyền hủy đặt phòng này.',
+    });
+  }
+
+  if (meeting.trangThai !== 'DA_LEN_LICH') {
+    throw new ApiError({
+      status: 409,
+      ma: 'CH02',
+      thongBao: 'Cuộc họp không còn ở trạng thái Đã lên lịch nên không thể hủy đặt phòng.',
+    });
+  }
+
+  if (!lyDoHuy) {
+    throw new ApiError({
+      status: 400,
+      ma: 'CH04',
+      thongBao: 'Vui lòng nhập lý do hủy đặt phòng.',
+    });
+  }
+
+  if (lyDoHuy.length > 500) {
+    throw new ApiError({
+      status: 400,
+      ma: 'DL01',
+      thongBao: 'Lý do hủy đặt phòng không được vượt quá 500 ký tự.',
+    });
+  }
+
+  return cancelMockMeetingRoomBooking(meeting, lyDoHuy);
 }
