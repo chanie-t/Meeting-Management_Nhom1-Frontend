@@ -38,7 +38,7 @@ const STATUS_OPTIONS = [
  * Moi vai tro da dang nhap deu truy cap duoc; nut "+ Tao lich hop" chi hien voi NGUOI_DAT_LICH tro len.
  */
 export default function MeetingsPage() {
-  const { hasMinRole } = useAuth();
+  const { user, hasMinRole } = useAuth();
   const canCreate = hasMinRole(ROLES.NGUOI_DAT_LICH);
 
   const [meetings, setMeetings] = useState([]);
@@ -68,7 +68,7 @@ export default function MeetingsPage() {
 
   useEffect(() => {
     loadMeetings();
-  }, [loadMeetings]);
+  }, [loadMeetings, user?.maNguoiDung]);
 
   const handleSelectPreset = (nextPreset) => {
     setPreset(nextPreset);
